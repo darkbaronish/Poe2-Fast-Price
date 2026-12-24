@@ -1,0 +1,14 @@
+# systemd user service for KDE Plasma.
+# Install: see README (copies the scripts to ~/.local/share/poe2-price).
+[Unit]
+Description=poe2-price: Path of Exile 2 price on Ctrl+C
+PartOf=graphical-session.target
+After=graphical-session.target plasma-workspace.target
+
+[Service]
+ExecStart=/usr/bin/python3 %h/.local/share/poe2-price/poe2_price_kde.py
+Restart=on-failure
+RestartSec=15
+
+[Install]
+WantedBy=graphical-session.target

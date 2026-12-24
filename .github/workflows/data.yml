@@ -1,0 +1,35 @@
+# Publishes prices.json as an asset of the "data" release, a few times a day.
+# This is the only thing that talks to poe.ninja; clients download the asset from GitHub.
+name: price data
+
+on:
+  schedule:
+    - cron: '17 */3 * * *'     # every 3 hours (poe.ninja updates PoE 2 prices about hourly)
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: price-data
+  cancel-in-progress: false
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Fetch prices from poe.ninja
+        run: python scripts/fetch_prices.py prices.json
+      - name: Publish to the "data" release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ! gh release view data >/dev/null 2>&1; then
+            gh release create data --prerelease --title "Price data" \
+              --notes "prices.json is refreshed every few hours by the price data workflow. Source: poe.ninja."
+          fi
+          gh release upload data prices.json --clobber
